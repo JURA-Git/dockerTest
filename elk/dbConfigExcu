@@ -1,0 +1,21 @@
+sudo tee /etc/mysql/conf.d/common.cnf > /dev/null << 'EOF'
+[mysqld]
+#에러로그처리(auth.log는 추후)
+log_error = /var/log/mysql/error.log
+#slow로그처리
+slow_query_log = 1
+slow_query_log_file = /var/log/mysql/mysql-slow.log
+long_query_time = 1
+#bin로그 처리
+server-id               = 1
+log_bin                 = /var/log/mysql/binlog/mysql-bin.log
+binlog_format           = ROW
+expire_logs_days        = 7
+max_binlog_size         = 100M
+EOF
+
+sudo mkdir -p /var/log/mysql/binlog
+sudo chown -R mysql:mysql /var/log/mysql
+sudo touch /var/log/mysql/error.log /var/log/mysql/mysql-slow.log /var/log/mysql/binlog/mysql-bin.log
+sudo systemctl restart mariadb
+sudo systemctl restart mysql

@@ -1,0 +1,37 @@
+services:
+  wordpressdb:
+    image: mysql:latest
+    container_name: wordpressdb
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_ROOT_PASSWORD} # root 유저의 암호 설정
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      - app-net
+    restart: always
+
+  wordpress:
+    image: wordpress:latest
+    container_name: wordpress
+    depends_on:
+      - wordpressdb
+    environment:
+      WORDPRESS_DB_HOST: wordpressdb:3306 # 포트 명시
+      WORDPRESS_DB_USER: ${DB_USER}
+      WORDPRESS_DB_PASSWORD: ${WP_DB_PASSWORD}
+    ports:
+      - "80:80"
+    networks:
+      - app-net
+    restart: always
+
+# 도커가 관리하는 볼륨 (호스트 경로보다 권장됨)
+volumes:
+  db_data:
+
+# 컨테이너 간 통신을 위한 격리된 네트워크
+networks:
+  app-net:

@@ -1,0 +1,8 @@
+FROM wordpress:latest
+
+ENV WORDPRESS_DB_HOST=wordpressdb
+ENV WORDPRESS_DB_USER=root
+ENV WORDPRESS_DB_PASSWORD=dkagh1.
+
+EXPOSE 80
+

@@ -1,0 +1,74 @@
+services:
+  elasticsearch:
+    image: elasticsearch:7.16.1
+    container_name: es
+    environment:
+      discovery.type: single-node
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+      xpack.monitoring.collection.enabled: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 3
+    ports:
+      - "9200:9200"
+    networks:
+      - elastic
+    restart: always
+
+  logstash:
+    image: logstash:7.16.1
+    user: "1000:4"
+    container_name: log
+    environment:
+      discovery.seed_hosts: logstash
+      LS_JAVA_OPTS: "-Xms512m -Xmx512m"
+      xpack.monitoring.enabled: "true"
+      xpack.monitoring.elasticsearch.hosts: "http://es:9200"
+      pipeline.ecs_compatibility: "disabled"
+    volumes:
+      - ./logstash/pipeline/:/usr/share/logstash/pipeline/
+      - ./logstash/sincedb:/sincedb
+      - /var/log/nginx/:/logstash/nginx/
+      - /var/log/apache2/:/logstash/apache/
+      - /var/log/mysql/:/logstash/mysql/
+    depends_on:
+      - elasticsearch
+    networks:
+      - elastic
+    ports:
+      - "9600:9600"
+    command: logstash -f /usr/share/logstash/pipeline/*.config
+    restart: always
+
+  kibana:
+    image: kibana:7.16.1
+    container_name: kib
+    environment:
+      xpack_monitoring.enabled: "true"
+      xpack_monitoring.ui.enabled: "true"
+      XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY: "bTMig+it+bCqBrrHEKTMqGi/XlzlIPSKqMTwGCEAwiE="
+      XPACK_SECURITY_ENCRYPTIONKEY: "N4Ik3u9EQonpkRrB9BP5RknQV1B1rBU6QM3dcIwgUb8="
+      XPACK_REPORTING_ENCRYPTIONKEY: "EeSb2P3V5NRHD+PyD6fcukNdN83eElb97Bn97wtLhW8="
+#      xpack.notification.email.account:
+#        gmail:
+#          profile: standard
+#          smtp:
+#            host: smtp.gmail.com
+#            port: 587
+#            auth: true
+#            starttls.enable: true
+#            user: your@gmail.com
+#            password: ${env.GMAIL_APP_PASSWORD}   # 평문 대신 환경변수/keystore 권장
+      elasticsearch.hosts: '["http://es:9200"]'
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - elastic
+    restart: always
+networks:
+  elastic:
+    driver: bridge
